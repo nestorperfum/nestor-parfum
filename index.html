@@ -153,6 +153,38 @@ main{max-width:1240px;padding-bottom:90px}
 .sbox{position:relative;flex:1 1 140px;min-width:0}.sbox input{width:100%;padding-right:46px!important}
 .sbtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:34px;border:0;border-radius:99px;background:transparent;color:var(--gold);cursor:pointer;display:grid;place-items:center}.sbtn:hover{background:#c9a45c22}
 @media(max-width:700px){header .sbox{order:3;flex:1 1 100%}}
+/* Panel administrativo */
+body.admin-page .tabbar{display:none}
+.admin-shell{font:1rem/1.45 system-ui,sans-serif;margin:12px auto 32px;max-width:1120px}
+.admin-shell h1,.admin-shell h2{font-family:Georgia,serif;margin:0}
+.admin-top,.admin-actions,.admin-nav,.admin-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-top{justify-content:space-between;margin-bottom:12px}
+.admin-nav{padding:10px 0 15px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.admin-head{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.admin-head p{margin:5px 0;color:var(--muted)}
+.admin-toolbar{padding:12px;display:grid;gap:10px;margin-bottom:12px}
+.admin-toolbar input{margin:0}
+.admin-list{display:grid;gap:8px}
+.admin-product{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.admin-product small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.admin-thumb,.admin-photo{display:grid;place-items:center;background:#1c1814;border-radius:8px;overflow:hidden}
+.admin-thumb{width:64px;height:64px;color:#e5ce9b;text-align:center;font-size:.76rem}
+.admin-thumb img,.admin-photo img{width:100%;height:100%;object-fit:contain}
+.admin-state{font-size:.86rem;color:var(--muted)}
+.admin-editor-grid,.admin-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin-photo{height:116px;color:#e5ce9b;font-size:.85rem}
+.admin-editor details,.admin-options{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+.admin-editor summary{cursor:pointer;font-weight:600}
+.admin-editor-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){
+ .admin-product{grid-template-columns:52px minmax(0,1fr) auto;gap:8px}
+ .admin-thumb{width:52px;height:52px;grid-row:span 2}
+ .admin-price{grid-column:2}
+ .admin-state{grid-column:3;grid-row:2}
+ .admin-edit{grid-column:3;grid-row:1}
+ .admin-actions .btn{flex:1}
+ .admin-editor-grid{grid-template-columns:1fr}
+}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script></head><body>
 <div class="demo">Versión 1 · productos marcados “DEMO” son ejemplos; reemplázalos por los reales desde el panel.</div>
 <header>
@@ -193,6 +225,7 @@ function go(s,c){location.hash='';if(c!==undefined)fcat=c;else if(!s||s==='')fca
 $('#q').oninput=()=>{if(!location.hash.startsWith('#admin'))render()};
 function render(){
  if(location.hash.startsWith('#admin')){return adminView()}
+ document.body.classList.remove('admin-page');
  const q=$('#q').value.toLowerCase();
  const key=fcat+'|'+q;if(key!==lastKey){shown=25;lastKey=key}const list=curList();
  $('#app').innerHTML=`<section class="hero2"><div><div class="kick">NESTOR PARFUM</div><h1>El aroma que define <em>tu estilo.</em></h1><p>Perfumes originales, al mayor y al detal.</p><button class="btn" onclick="go('cat')">Explorar Catálogo ›</button></div><div class="showbox" id="showbox"></div></section><div class="tiles">${[['','Todos','◆'],['__fav','Favoritos ('+favs.length+')','♥'],...DB.cats.map(c=>[c,c,IC[c]||'✦'])].map(t=>`<button class="tile ${fcat===t[0]?'on':''}" onclick="fcat='${esc(t[0])}';render()"><b>${t[2]}</b>${esc(t[1])}</button>`).join('')}</div>
@@ -389,14 +422,20 @@ function send(){
  modal('<h3>Mensaje preparado</h3><p>Se abrió WhatsApp con tu pedido. Revísalo y envíalo desde allí; la tienda lo confirmará contigo.</p><button class="btn" onclick="closeM()">Cerrar</button>');}
 
 /* ===== ADMIN ===== */
-let auth=false,tab='Dashboard';
-const TABS=['Dashboard','Productos','Inventario','Pedidos','Categorías','Exhibición','Importar Excel','Exportar','Configuración'];
+let auth=false,tab='Productos';
+const TABS=['Productos','Inventario','Pedidos','Exportar','Configuración'];
 function adminView(){
+ document.body.classList.add('admin-page');
  const a=$('#app');
  if(!auth){const first=!DB.cfg.pass;
   a.innerHTML=`<div class="panel" style="max-width:380px;margin:30px auto"><h2>Panel administrador</h2><label>${first?'Crea tu contraseña (mín. 6)':'Contraseña'}<input type="password" id="pw"></label><p><button class="btn" onclick="login()">${first?'Crear y entrar':'Entrar'}</button></p>${first?'':'<p><a href="#admin" style="color:var(--gold)" onclick="forgot();return false">Olvidé mi contraseña</a></p>'}<p class="muted">Versión 1: la contraseña vive en este navegador. Para uso real se necesita servidor (ver notas).</p></div>`;return}
- a.innerHTML=`<div class="chips">${TABS.map(t=>`<button class="chip ${tab===t?'on':''}" onclick="tab='${t}';adminView()">${t}</button>`).join('')}<button class="chip" onclick="auth=false;go('')">Salir</button></div><div id="av"></div>`;
- ({Dashboard:dash,Productos:prods,Inventario:inv,Pedidos:ords,'Categorías':cats,'Exhibición':showAdm,'Exportar':expAdm,'Importar Excel':impAdm,'Configuración':()=>{conf();secPanel()}})[tab]();
+ const current={'Importar Excel':'Productos','Categorías':'Productos',Exhibición:'Configuración',Dashboard:'Configuración'}[tab]||tab;
+ a.innerHTML=`<section class="admin-shell"><div class="admin-top"><h1>Panel de tienda</h1><div class="admin-actions"><button class="btn alt sm" onclick="go('')">Ver tienda</button><button class="btn alt sm" onclick="auth=false;tab='Productos';go('')">Salir</button></div></div><nav class="admin-nav" aria-label="Panel">${TABS.map(t=>`<button class="chip ${current===t?'on':''}" aria-pressed="${current===t}" onclick="tab='${t}';adminView()">${t}</button>`).join('')}</nav><div id="av"></div></section>`;
+ ({Dashboard:dash,Productos:prods,Inventario:inv,Pedidos:ords,'Categorías':cats,'Exhibición':showAdm,'Exportar':expAdm,'Importar Excel':impAdm,'Configuración':()=>{
+  conf();
+  $('#av').insertAdjacentHTML('afterbegin',`<div class="admin-actions"><button class="btn alt" onclick="tab='Exhibición';adminView()">Portada</button><button class="btn alt" onclick="tab='Dashboard';adminView()">Resumen de ventas</button></div>`);
+  secPanel();
+ }})[tab]();
 }
 async function h(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('np:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function login(){const v=$('#pw').value;if(v.length<6){alert('Mínimo 6 caracteres');return}const x=await h(v);
@@ -415,28 +454,116 @@ function dash(){const P_=DB.products;const sold=DB.orders.filter(o=>o.state==='c
  <div class="panel"><b>Movimientos recientes</b>${movTable(DB.moves.slice(-8).reverse())}</div>`}
 function movTable(m){return m.length?`<div class="wrap"><table><tr><th>Fecha</th><th>SKU</th><th>Antes</th><th>Cambio</th><th>Final</th><th>Tipo</th><th>Motivo</th></tr>${m.map(x=>`<tr><td>${new Date(x.d).toLocaleString()}</td><td>${esc(x.sku)}</td><td>${x.a}</td><td>${x.c>0?'+':''}${x.c}</td><td>${x.f}</td><td>${esc(x.t)}</td><td>${esc(x.r)}</td></tr>`).join('')}</table></div>`:'<p class="muted">Sin movimientos.</p>'}
 function mv(p,c,t,r){const a=p.stock;p.stock=a+c;DB.moves.push({d:new Date().toISOString(),sku:p.sku,a,c,f:p.stock,t,r,u:'admin'})}
-let PQ='';
-function prods(){const q=PQ.toLowerCase(),L=DB.products.filter(p=>!q||(p.sku+p.name+p.brand).toLowerCase().includes(q));$('#av').innerHTML='<div class="row"><button class="btn" style="flex:none" onclick="pform()">+ Nuevo producto</button><input id="pq" placeholder="Buscar por SKU, nombre o marca" value="'+esc(PQ)+'" oninput="PQ=this.value;prods();const e=document.getElementById(\'pq\');e.focus();e.setSelectionRange(PQ.length,PQ.length)"></div><p class="muted">'+DB.products.length+' de '+MAXP+' productos · mostrando '+Math.min(L.length,100)+' de '+L.length+'</p><div class="wrap panel"><table><tr><th>SKU</th><th>Nombre</th><th>Detal</th><th>Stock</th><th>Estado</th><th></th></tr>'+L.slice(0,100).map(p=>'<tr><td>'+esc(p.sku)+'</td><td>'+esc(p.name)+'</td><td>'+money(p.detal)+'</td><td>'+p.stock+'</td><td>'+status(p)+'</td><td><button class="btn sm alt" onclick="pform(\''+esc(p.sku)+'\')">Editar</button></td></tr>').join('')+'</table></div>'}
-function pform(s){const p=s?P(s):{sku:'',name:'',brand:'',cat:DB.cats[0],size:'',desc:'',detal:0,mayor:0,min:0,stock:0,active:true,cashea:{},img:''};
- const f=(id,l,v,t='text')=>`<label>${l}<input id="f_${id}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="0.01"':''}></label>`;
- modal(`<h3>${s?'Editar':'Nuevo'} producto</h3>${f('sku','SKU único',p.sku)}${f('name','Nombre',p.name)}${f('brand','Marca',p.brand)}
- <label>Categoría<select id="f_cat">${DB.cats.map(c=>`<option ${c===p.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>${f('size','Presentación',p.size)}
- <label>Descripción<textarea id="f_desc">${esc(p.desc)}</textarea></label>${f('detal','Precio actual USD (detal)',p.detal,'number')}${f('old','Precio anterior USD (opcional, sale tachado)',p.old||'','number')}${f('bs','Precio BCV (en $, manual e independiente)',p.bs||'','number')}${f('mayor','Precio mayorista',p.mayor,'number')}${f('min','Mínimo mayorista (uds)',p.min,'number')}${f('cost','Costo unitario (lo que invertiste)',p.cost||0,'number')}${s?'':f('stock','Stock inicial',p.stock,'number')}
- <b>Fotos (hasta 4; la 1ª es la principal)</b>${[0,1,2,3].map(i=>`<label>Foto ${i+1}${i?' (opcional)':''}<input type="file" accept="image/*" id="f_file${i}"></label>`).join('')}<p class="muted">Si no eliges archivo, se conserva la foto actual.</p><label><input type="checkbox" id="f_kb" style="width:auto" checked> Quitar el fondo liso de las fotos nuevas</label><label>Tolerancia del fondo<input type="range" id="f_kt" min="30" max="160" value="84"></label><p class="muted">Funciona con fondos de un solo color (blanco, negro o gris). Con fotos de escenarios o fondos con dibujos no puede: ahí usa una foto ya recortada.</p>${s?`<button class="btn alt sm" onclick="rmBg('${s}')">Quitar fondo a las fotos actuales</button><p class="muted">Se hace una sola vez y no se puede deshacer. Si sale mal, sube la foto original otra vez.</p>`:''}
- <b>Precios Cashea (vacío = consultar)</b><div class="lv">${[1,2,3,4,5,6].map(n=>`<label>Nivel ${n}<input type="number" min="0" step="0.01" id="f_c${n}" value="${p.cashea?.[n]||''}"></label>`).join('')}</div>
- <label><input type="checkbox" id="f_so" style="width:auto" ${p.soldOut?'checked':''}> Marcar como agotado (aunque haya stock)</label><label><input type="checkbox" id="f_act" style="width:auto" ${p.active?'checked':''}> Activo (visible en catálogo)</label>
- <div class="row" style="margin-top:12px"><button class="btn alt" onclick="closeM()">Cancelar</button><button class="btn" onclick="psave('${s||''}')">Guardar</button></div>`)}
-function shrink(file,key,T){return new Promise(r=>{const i=new Image,u=URL.createObjectURL(file);i.onload=()=>{const k=Math.min(1,420/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);if(key)keyBg(c,T);r(c.toDataURL(key?'image/webp':'image/jpeg',key?.82:.7))};i.src=u})}
-async function psave(old){const g=id=>$('#f_'+id).value.trim();const sku=g('sku'),name=g('name');
- if(!sku||!name||+g('detal')<=0){alert('SKU, nombre y precio detal son obligatorios.');return}
+let PQ='',productFilter='all',productLimit=50;
+const PRODUCT_FILTERS={all:'Todos',missing:'Sin foto',sold:'Agotados',hidden:'Ocultos'};
+function prods(){
+ const real=DB.products.filter(p=>p.active&&!p.demo);
+ const missing=real.filter(p=>!productPhotos(p).length).length;
+ $('#av').innerHTML=`<div class="admin-head"><div><h2>Productos</h2><p>${real.length} activos para exportar · ${missing} sin foto</p></div><div class="admin-actions"><button class="btn alt" onclick="prepareCatalog()">Preparar catálogo</button><button class="btn" onclick="pform()">+ Nuevo producto</button></div></div>
+ <div class="panel admin-toolbar"><input id="pq" type="search" aria-label="Buscar productos" placeholder="Buscar por nombre, marca o SKU" value="${esc(PQ)}" oninput="PQ=this.value;productLimit=50;renderProductRows()"><div class="admin-filters" aria-label="Filtrar productos">${Object.entries(PRODUCT_FILTERS).map(([key,label])=>`<button class="chip" data-product-filter="${key}" onclick="productFilter=this.dataset.productFilter;productLimit=50;renderProductRows()">${label}</button>`).join('')}<button class="chip" onclick="tab='Importar Excel';adminView()">Importar Excel</button><button class="chip" onclick="tab='Categorías';adminView()">Categorías</button></div></div><div id="productRows"></div>`;
+ renderProductRows();
+}
+function renderProductRows(){
+ document.querySelectorAll('[data-product-filter]').forEach(b=>{
+  const active=b.dataset.productFilter===productFilter;
+  b.classList.toggle('on',active);
+  b.setAttribute('aria-pressed',active);
+ });
+ const q=PQ.trim().toLowerCase();
+ const list=DB.products.filter(p=>{
+  if(![p.sku,p.name,p.brand].join(' ').toLowerCase().includes(q))return false;
+  if(productFilter==='missing')return !productPhotos(p).length;
+  if(productFilter==='sold')return status(p)==='Agotado';
+  if(productFilter==='hidden')return !p.active;
+  return true;
+ });
+ $('#productRows').innerHTML=`<p class="muted" role="status">${list.length} productos encontrados</p><div class="admin-list">${list.slice(0,productLimit).map(p=>{
+  const photo=productPhotos(p)[0];
+  return `<article class="admin-product"><div class="admin-thumb">${photo?`<img src="${esc(photo)}" alt="" loading="lazy" onerror="this.replaceWith('No carga')">`:'Sin foto'}</div><div><b>${esc(p.name)}</b><small>${esc(p.sku)} · ${esc(p.brand)}${p.demo?' · DEMO':''}</small></div><div class="admin-price"><b>${money(p.detal)}</b><small>${p.stock} uds.</small></div><div class="admin-state">${status(p)}</div><button class="btn alt sm admin-edit" data-sku="${esc(p.sku)}" onclick="pform(this.dataset.sku)">Editar</button></article>`;
+ }).join('')||'<p>No hay productos con esta búsqueda.</p>'}</div>${list.length>productLimit?'<p><button class="btn alt" onclick="productLimit+=50;renderProductRows()">Ver más productos</button></p>':''}`;
+}
+function prepareCatalog(){
+ const products=DB.products.filter(p=>p.active&&!p.demo);
+ const missing=products.filter(p=>!productPhotos(p).length).length;
+ modal(`<h3>Preparar catálogo</h3><p>${products.length} productos activos para exportar · ${missing} sin foto.</p><p>El archivo <b>catalogo.json</b> se descarga listo para subir a GitHub junto a <b>index.html</b>. Los cambios guardados en este navegador se muestran a los clientes después de actualizar ese archivo en GitHub.</p><div class="admin-editor-actions"><button class="btn alt" onclick="closeM()">Volver</button><button class="btn" ${products.length?'':'disabled'} onclick="pubJson()">Descargar catalogo.json</button></div>`);
+}
+function pform(s){
+ const p=s?P(s):{sku:'',name:'',brand:'',cat:DB.cats[0],size:'',desc:'',detal:0,stock:0,active:true};
+ if(!p)return;
+ const photos=productPhotos(p);
+ const field=(id,label,value,type='text')=>`<label>${label}<input id="f_${id}" type="${type}" value="${esc(value)}" ${s&&id==='sku'?'readonly':''} ${type==='number'?`min="0" step="${['stock','min'].includes(id)?1:0.01}"`:''}></label>`;
+ modal(`<div class="admin-editor"><h3>${s?'Editar':'Nuevo'} producto</h3><div class="admin-editor-grid">${field('name','Nombre',p.name)}${field('sku','SKU único',p.sku)}${field('detal','Precio al detal (USD)',p.detal,'number')}${field('stock','Stock disponible',p.stock,'number')}${field('brand','Marca',p.brand)}${field('size','Presentación',p.size)}
+ <label>Categoría<select id="f_cat">${DB.cats.map(c=>`<option ${c===p.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+ <label>Descripción<textarea id="f_desc">${esc(p.desc)}</textarea></label>
+ <b>Fotos</b><div class="admin-photos">${[0,1,2,3].map(i=>`<div><div class="admin-photo" id="f_preview${i}">${photos[i]?`<img src="${esc(photos[i])}" alt="Vista previa de la foto ${i+1}" onerror="this.replaceWith('La foto no carga')">`:'Sin foto'}</div><label>Foto ${i+1}<input type="file" accept="image/*" id="f_file${i}" data-photo-slot="${i}" onchange="previewProductFile(this)"></label><label><input type="radio" name="f_main" value="${i}" style="width:auto" ${i===0?'checked':''}> Principal</label></div>`).join('')}</div>
+ <details><summary>Opciones de fotos</summary><label><input type="checkbox" id="f_kb" style="width:auto"> Quitar el fondo liso de las fotos nuevas</label><label>Tolerancia del fondo<input type="range" id="f_kt" min="30" max="160" value="84"></label>${s?`<button class="btn alt sm" data-sku="${esc(s)}" onclick="if(confirm('¿Quitar el fondo de las fotos guardadas?'))rmBg(this.dataset.sku)">Quitar fondo a las fotos actuales</button>`:''}</details>
+ <details><summary>Mayorista, Cashea y otros precios</summary><div class="admin-editor-grid">${field('mayor','Precio mayorista',p.mayor,'number')}${field('min','Mínimo mayorista (uds.)',p.min,'number')}${field('old','Precio anterior (USD)',p.old,'number')}${field('bs','Precio BCV (USD)',p.bs,'number')}${field('cost','Costo unitario (USD)',p.cost,'number')}</div>
+ <b>Precios Cashea</b><div class="lv">${[1,2,3,4,5,6].map(n=>`<label>Nivel ${n}<input type="number" min="0" step="0.01" id="f_c${n}" value="${esc(p.cashea?.[n])}"></label>`).join('')}</div></details>
+ <label><input type="checkbox" id="f_so" style="width:auto" ${p.soldOut?'checked':''}> Marcar como agotado</label><label><input type="checkbox" id="f_act" style="width:auto" ${p.active?'checked':''}> Activo en el catálogo</label>
+ <div class="admin-editor-actions"><button class="btn alt" onclick="closeM()">Cancelar</button><button class="btn" data-sku="${esc(s)}" onclick="psave(this)">Guardar cambios</button></div></div>`);
+}
+function previewProductFile(input){
+ const file=input.files[0];
+ if(!file)return;
+ const preview=$('#f_preview'+input.dataset.photoSlot);
+ const url=URL.createObjectURL(file);
+ const img=new Image();
+ img.alt='Vista previa de la foto';
+ img.onload=()=>{URL.revokeObjectURL(url);if(input.files[0]===file)preview.replaceChildren(img)};
+ img.onerror=()=>{URL.revokeObjectURL(url);if(input.files[0]===file)preview.textContent='No se pudo leer la foto'};
+ img.src=url;
+}
+function shrink(file,key,T){
+ return new Promise((resolve,reject)=>{
+  const image=new Image(),url=URL.createObjectURL(file);
+  image.onload=()=>{
+   URL.revokeObjectURL(url);
+   try{
+    const k=Math.min(1,420/Math.max(image.width,image.height)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.width*k));
+    canvas.height=Math.max(1,Math.round(image.height*k));
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    if(key)keyBg(canvas,T);
+    resolve(canvas.toDataURL('image/webp',.82));
+   }catch(error){reject(error)}
+  };
+  image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo leer la foto'))};
+  image.src=url;
+ });
+}
+async function psave(button){
+ const old=button.dataset.sku,g=id=>$('#f_'+id).value.trim();
+ const sku=g('sku'),name=g('name'),price=Number(g('detal')),stock=Number(g('stock'));
+ if(!sku||!name||!Number.isFinite(price)||price<=0){alert('Completa el SKU, el nombre y un precio mayor que cero.');return}
+ if(!g('stock')||!Number.isInteger(stock)||stock<0){alert('El stock debe ser un número entero de cero o más.');return}
  if(DB.products.some(p=>p.sku===sku&&p.sku!==old)){alert('Ese SKU ya existe.');return}
- if(!old&&DB.products.length>=MAXP){alert('Llegaste al límite de 3.000 productos. Desactiva o elimina alguno para agregar más.');return}
- const ca={};for(let n=1;n<=6;n++){const v=+$('#f_c'+n).value;if(v>0)ca[n]=v}
- let p=old?P(old):null;const isNew=!p;if(isNew)p={stock:0,img:''};
- Object.assign(p,{sku,name,brand:g('brand'),cat:$('#f_cat').value,size:g('size'),desc:g('desc'),detal:+g('detal'),old:+g('old')||0,bs:+g('bs')||0,mayor:+g('mayor'),min:+g('min'),cost:+g('cost'),soldOut:$('#f_so').checked,active:$('#f_act').checked,cashea:ca,demo:false});
- p.imgs=p.imgs||(p.img?[p.img]:[]);p.imgs=[0,1,2,3].map(i=>p.imgs[i]||'');for(let i=0;i<4;i++){const fl=$('#f_file'+i).files[0];if(fl)p.imgs[i]=await shrink(fl,$('#f_kb').checked,+$('#f_kt').value)}p.imgs=p.imgs.filter(Boolean);p.img=p.imgs[0]||'';
- if(isNew){DB.products.push(p);const st=+(document.getElementById('f_stock')?.value||0);if(st>0)mv(p,st,'Recepción','Stock inicial')}
- logA('Guardó producto '+sku);save();closeM();adminView()}
+ const previous=old?P(old):null;
+ if(!previous&&DB.products.length>=MAXP){alert('Llegaste al límite de 3.000 productos.');return}
+ const cashea={};
+ for(let n=1;n<=6;n++){const value=+g('c'+n);if(value>0)cashea[n]=value}
+ const fields={sku,name,stock,detal:price,brand:g('brand'),cat:$('#f_cat').value,size:g('size'),desc:g('desc'),old:+g('old'),bs:+g('bs'),mayor:+g('mayor'),min:+g('min'),cost:+g('cost'),soldOut:$('#f_so').checked,active:$('#f_act').checked,cashea,demo:previous?.demo||false};
+ const current=previous?productPhotos(previous):[];
+ const files=[0,1,2,3].map(i=>$('#f_file'+i).files[0]);
+ const key=$('#f_kb').checked,tolerance=+g('kt');
+ const main=Number(document.querySelector('[name=f_main]:checked').value);
+ button.disabled=true;
+ try{
+  const photos=await Promise.all(files.map((file,i)=>file?shrink(file,key,tolerance):current[i]));
+  if(!button.isConnected||!$('#m').classList.contains('on'))return;
+  if(main&& !photos[main]){alert('Agrega una foto en la posición que marcaste como principal.');return}
+  const imgs=[photos[main],...photos.filter((_,i)=>i!==main)].filter(Boolean);
+  const product={...previous,...fields,imgs,img:imgs[0]||''};
+  const next={...DB,products:previous?DB.products.map(p=>p===previous?product:p):[...DB.products,product],moves:[...DB.moves],log:[...DB.log,{d:new Date().toISOString(),t:'Guardó producto '+sku}]};
+  const before=Number(previous?.stock||0);
+  if(before!==stock)next.moves.push({d:new Date().toISOString(),sku,a:before,c:stock-before,f:stock,t:previous?'Ajuste':'Recepción',r:previous?'Edición desde Productos':'Stock inicial',u:'admin'});
+  try{localStorage.setItem('nestor_db',JSON.stringify(next))}
+  catch{alert('No se pudo guardar. Libera espacio o usa fotos más pequeñas y vuelve a intentar.');return}
+  DB=next;
+  closeM();
+  adminView();
+ }catch{alert('No se pudo procesar una foto. Prueba con un archivo JPG, PNG o WebP.')}
+ finally{button.disabled=false}
+}
 function inv(){$('#av').innerHTML=`<div class="panel"><b>Ajuste / recepción</b><label>Producto</label><div class="sbox"><input id="ips" placeholder="Buscar por SKU, nombre o marca" autocomplete="off" oninput="ipFind()"><button class="sbtn" type="button" aria-label="Buscar" onclick="ipFind()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div><div id="ipr"></div><p id="ipsel" class="muted">Ningún producto elegido.</p><input type="hidden" id="ip"><label>Cambio (+ recibe / − ajusta)<input type="number" id="ic" step="1"></label><label>Tipo<select id="it"><option>Recepción</option><option>Ajuste</option></select></label><label>Motivo (obligatorio)<input id="ir"></label><p><button class="btn" onclick="iadj()">Aplicar</button></p></div><div class="panel"><b>Historial</b>${movTable(DB.moves.slice().reverse())}</div>`}
 function ipFind(){const q=$('#ips').value.trim().toLowerCase(),r=$('#ipr');if(!q){r.innerHTML='';return}const L=DB.products.filter(p=>(p.sku+' '+p.name+' '+p.brand).toLowerCase().includes(q));r.innerHTML=L.length?'<div class="panel" style="padding:4px;max-height:240px;overflow:auto">'+L.slice(0,30).map(p=>'<button class="btn alt sm" style="width:100%;text-align:left;margin:2px 0" onclick="ipPick(\''+esc(p.sku)+'\')">'+esc(p.sku)+' · '+esc(p.name)+' ('+p.stock+')</button>').join('')+(L.length>30?'<p class="muted">Hay '+L.length+' resultados; escribe más para afinar.</p>':'')+'</div>':'<p class="muted">Sin resultados.</p>'}
 function ipPick(s){const p=fsku(s);if(!p)return;$('#ip').value=p.sku;$('#ipr').innerHTML='';$('#ips').value='';$('#ipsel').innerHTML='Producto elegido: <b>'+esc(p.sku)+' · '+esc(p.name)+'</b> (stock actual: '+p.stock+')'}
